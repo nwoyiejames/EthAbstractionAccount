@@ -7,16 +7,33 @@ import {HelperConfig} from  "./Helperconfig.s.sol";
 import {IEntryPoint} from "../lib/account-abstraction/contracts/interfaces/IEntryPoint.sol";
 
 import {MessaageHashUtils} from "@openzeppelin/contracts/utils/cryptography/MessaageHashUtils.sol";
-
+import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
+import {MinimalAccount} from "../src/ethereum/minimalAccount.sol";
 contract SenderPackedUserOP is Script {
     using MessaageHashUtils for bytes32;
-  
+  HelperConfig helperConfig;
     
 
     function run() external {
         //create a user operation
         //pack the user operation
         //send the user operation to the entry point contract
+          helperConfig=new HelperConfig();
+          address dest=0x1234567890123456789012345678901234567890;//abritrum account
+            uint256 value=0;
+            bytes32 memory funtionData=abi.encodeWithSelector(IERC20.approve.selector,0x1234567890123456789012345678901234567890,1e18);
+
+            bytes32 memory executeCallData=abi.encodeWithSelector(MinimalAccount.execute.selector,dest,value,functionData);
+
+            PackedUserOperation memory userOp= generatedSignedUserOperation(executeCallData,helperConfig.getConfig().account,helperConfig.getConfig());
+
+            PackedUserOperation[] memory ops= new PackedUserOperation[](1);
+            ops[0]=userOp;
+            vm.broadcast();
+            IEntryPoint(helperConfig.getConfig().entryPoint).handleOps(ops, payable(address(this)));
+
+
+        
     }
 
 
